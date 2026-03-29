@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw; height: 100vh;
+      overflow: hidden; background: transparent;
+      pointer-events: none;
+    }
+
+    #overlay {
+      position: fixed; inset: 0;
+      pointer-events: none;
+    }
+
+    .stripe {
+      position: absolute; left: 0; right: 0;
+      background: #000000;
+      transition: opacity 0.3s;
+    }
+
+    .scan-line {
+      position: absolute; left: 0; right: 0; height: 1px;
+      background: rgba(79,195,247,0.25);
+      box-shadow: 0 0 8px 1px rgba(79,195,247,0.3);
+      animation: scan 4s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes scan {
+      0%   { top: -1px; opacity: 0; }
+      5%   { opacity: 1; }
+      95%  { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+
+    /* Side angle blockers */
+    .angle-block {
+      position: fixed; top: 0; bottom: 0;
+      background: linear-gradient(to right, rgba(0,0,0,0.95), transparent);
+      width: var(--block-width, 80px);
+      transition: width 0.3s;
+      pointer-events: none;
+    }
+    .angle-block.right {
+      right: 0; left: auto;
+      background: linear-gradient(to left, rgba(0,0,0,0.95), transparent);
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay">
+    <div class="scan-line"></div>
+    <div class="angle-block left" id="leftBlock"></div>
+    <div class="angle-block right" id="rightBlock"></div>
+  </div>
+
+  <script>
+    const STRIPE_COUNT = 100;
+    const overlay = document.getElementById('overlay');
+    const leftBlock = document.getElementById('leftBlock');
+    const rightBlock = document.getElementById('rightBlock');
+
+    let intensity = 75;
+    let viewingAngle = 30;
+
+    function buildStripes() {
+      document.querySelectorAll('.stripe').forEach(s => s.remove());
+      const stripeOpacity = 0.3 + (intensity / 100) * 0.65;
+      for (let i = 0; i < STRIPE_COUNT; i++) {
+        if (i % 2 === 0) {
+          const stripe = document.createElement('div');
+          stripe.className = 'stripe';
+          const top = (i / STRIPE_COUNT) * 100;
+          const h = 100 / STRIPE_COUNT;
+          stripe.style.cssText = `top:${top}%;height:${h}%;opacity:${stripeOpacity}`;
+          overlay.appendChild(stripe);
+        }
+      }
+    }
+
+    function updateAngle() {
+      // Narrower angle = wider side blocks
+      const blockWidthPct = (1 - viewingAngle / 90) * 20;
+      const blockWidthPx = Math.max(0, blockWidthPct * window.innerWidth / 100);
+      leftBlock.style.width = blockWidthPx + 'px';
+      rightBlock.style.width = blockWidthPx + 'px';
+    }
+
+    buildStripes();
+    updateAngle();
+
+    if (window.privacyAPI) {
+      window.privacyAPI.onUpdateIntensity((val) => {
+        intensity = val;
+        buildStripes();
+      });
+      window.privacyAPI.onUpdateAngle((val) => {
+        viewingAngle = val;
+        updateAngle();
+      });
+    }
+  </script>
+</body>
+</html>

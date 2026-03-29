@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Display</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #07070f;
+      --surface: #0d0d1a;
+      --border: #1a1a2e;
+      --accent: #4fc3f7;
+      --accent-dim: rgba(79, 195, 247, 0.15);
+      --text: #ddeeff;
+      --text-muted: #556677;
+      --text-dim: #334455;
+    }
+
+    html, body {
+      height: 100%; width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Syne', sans-serif;
+      overflow: hidden;
+      user-select: none;
+      -webkit-app-region: no-drag;
+    }
+
+    .titlebar {
+      height: 48px;
+      background: rgba(7,7,15,0.95);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      -webkit-app-region: drag;
+      flex-shrink: 0;
+    }
+    .titlebar h1 {
+      font-size: 13px; font-weight: 700;
+      letter-spacing: 3px; color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .app {
+      height: calc(100vh - 48px);
+      overflow-y: auto;
+      padding: 24px 20px 32px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+
+    /* Hero toggle */
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 16px;
+      position: relative; overflow: hidden;
+      transition: border-color 0.3s;
+    }
+    .hero-card.active {
+      border-color: rgba(79,195,247,0.4);
+    }
+    .hero-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(79,195,247,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .eye-icon {
+      width: 64px; height: 64px; border-radius: 50%;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      position: relative;
+    }
+    .eye-icon.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 20px rgba(79,195,247,0.3);
+    }
+    .slash {
+      position: absolute;
+      top: 50%; left: -6px; right: -6px; height: 2px;
+      background: var(--border);
+      transform: rotate(-40deg);
+      transition: background 0.3s;
+    }
+    .slash.hidden { opacity: 0; }
+
+    .hero-title {
+      font-size: 20px; font-weight: 800; letter-spacing: 1px;
+    }
+    .hero-status {
+      font-size: 11px; letter-spacing: 2px;
+      color: var(--text-muted); text-transform: uppercase;
+    }
+    .hero-status.active { color: var(--accent); }
+
+    /* Toggle switch */
+    .toggle-wrap {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .toggle {
+      position: relative; width: 52px; height: 28px;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: var(--border); border-radius: 28px;
+      cursor: pointer; transition: background 0.3s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 20px; height: 20px; border-radius: 50%;
+      left: 4px; top: 4px;
+      background: #555577;
+      transition: transform 0.3s, background 0.3s;
+    }
+    .toggle input:checked + .toggle-slider { background: #1a3a5c; }
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(24px);
+      background: var(--accent);
+    }
+    .toggle-label { font-size: 14px; color: var(--text-muted); }
+
+    /* Sliders */
+    .controls-section {
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .section-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 9px; letter-spacing: 3px;
+      color: var(--text-dim);
+    }
+
+    .slider-block { display: flex; flex-direction: column; gap: 8px; }
+    .slider-header {
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .slider-name { font-size: 13px; color: #aabbcc; }
+    .slider-val {
+      font-family: 'Space Mono', monospace;
+      font-size: 12px; color: var(--accent);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%; height: 4px;
+      background: var(--border); border-radius: 2px; outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(79,195,247,0.6);
+      transition: box-shadow 0.2s;
+    }
+    input[type="range"]:hover::-webkit-slider-thumb {
+      box-shadow: 0 0 14px rgba(79,195,247,0.9);
+    }
+
+    /* Settings grid */
+    .settings-grid {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .setting-row {
+      display: flex; align-items: center;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+      gap: 12px;
+    }
+    .setting-icon { font-size: 16px; flex-shrink: 0; }
+    .setting-text { flex: 1; }
+    .setting-name { font-size: 13px; color: var(--text); }
+    .setting-desc { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
+
+    /* Shortcut bar */
+    .shortcut-bar {
+      display: flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    }
+    .shortcut-bar span { font-size: 12px; color: var(--text-muted); }
+    .kbd {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; padding: 2px 8px;
+      font-family: 'Space Mono', monospace; font-size: 11px; color: var(--text);
+    }
+
+    /* Scan animation on overlay preview */
+    .preview-mini {
+      height: 80px; border-radius: 8px;
+      border: 1px solid var(--border);
+      overflow: hidden; position: relative;
+      background: #050510;
+    }
+    .stripe-mini {
+      position: absolute; left: 0; right: 0;
+      background: rgba(0,0,0,0.85);
+    }
+    .scan-line-mini {
+      position: absolute; left: 0; right: 0; height: 1px;
+      background: rgba(79,195,247,0.6);
+      box-shadow: 0 0 6px rgba(79,195,247,0.8);
+      animation: scan 2s linear infinite;
+    }
+    @keyframes scan {
+      from { top: -2px; }
+      to { top: 100%; }
+    }
+    .preview-text {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 10px; color: rgba(100,150,180,0.4);
+      letter-spacing: 2px; text-transform: uppercase;
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  </style>
+</head>
+<body>
+  <div class="titlebar"><h1>Privacy Display</h1></div>
+  <div class="app">
+
+    <!-- Hero Card -->
+    <div class="hero-card" id="heroCard">
+      <div class="eye-icon" id="eyeIcon">
+        👁
+        <div class="slash" id="slash"></div>
+      </div>
+      <div>
+        <div class="hero-title">Privacy Mode</div>
+        <div class="hero-status" id="heroStatus">INACTIVE — Screen visible to all</div>
+      </div>
+      <div class="toggle-wrap">
+        <label class="toggle">
+          <input type="checkbox" id="masterToggle" />
+          <span class="toggle-slider"></span>
+        </label>
+        <span class="toggle-label" id="toggleLabel">Enable Privacy Mode</span>
+      </div>
+    </div>
+
+    <!-- Mini Preview -->
+    <div class="preview-mini" id="previewMini">
+      <div class="preview-text">Screen Content Hidden</div>
+      <div class="scan-line-mini" style="display:none" id="scanLine"></div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-section">
+      <div class="section-label">DISPLAY CONTROLS</div>
+      <div class="slider-block">
+        <div class="slider-header">
+          <span class="slider-name">Stripe Intensity</span>
+          <span class="slider-val" id="intensityVal">75%</span>
+        </div>
+        <input type="range" id="intensitySlider" min="0" max="100" value="75" />
+      </div>
+      <div class="slider-block">
+        <div class="slider-header">
+          <span class="slider-name">Viewing Angle</span>
+          <span class="slider-val" id="angleVal">±30°</span>
+        </div>
+        <input type="range" id="angleSlider" min="10" max="90" value="30" />
+      </div>
+    </div>
+
+    <!-- Quick Settings -->
+    <div class="controls-section">
+      <div class="section-label">QUICK SETTINGS</div>
+      <div class="settings-grid">
+        <div class="setting-row">
+          <span class="setting-icon">🔔</span>
+          <div class="setting-text">
+            <div class="setting-name">Hide Notification Previews</div>
+            <div class="setting-desc">Mask content in notification banners</div>
+          </div>
+          <label class="toggle" style="width:44px;height:24px">
+            <input type="checkbox" id="notifToggle" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-icon">⚡</span>
+          <div class="setting-text">
+            <div class="setting-name">Auto-Activate</div>
+            <div class="setting-desc">Enable on app focus change</div>
+          </div>
+          <label class="toggle" style="width:44px;height:24px">
+            <input type="checkbox" id="autoToggle" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <span class="setting-icon">🌙</span>
+          <div class="setting-text">
+            <div class="setting-name">Reduce Blue Light</div>
+            <div class="setting-desc">Warm filter overlay</div>
+          </div>
+          <label class="toggle" style="width:44px;height:24px">
+            <input type="checkbox" id="blueToggle" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shortcut -->
+    <div class="shortcut-bar">
+      <span>Toggle</span>
+      <span class="kbd">⌘</span>
+      <span class="kbd">⇧</span>
+      <span class="kbd">P</span>
+    </div>
+
+  </div>
+
+  <script>
+    const masterToggle = document.getElementById('masterToggle');
+    const heroCard = document.getElementById('heroCard');
+    const eyeIcon = document.getElementById('eyeIcon');
+    const slash = document.getElementById('slash');
+    const heroStatus = document.getElementById('heroStatus');
+    const toggleLabel = document.getElementById('toggleLabel');
+    const intensitySlider = document.getElementById('intensitySlider');
+    const intensityVal = document.getElementById('intensityVal');
+    const angleSlider = document.getElementById('angleSlider');
+    const angleVal = document.getElementById('angleVal');
+    const scanLine = document.getElementById('scanLine');
+    const previewMini = document.getElementById('previewMini');
+
+    let isActive = false;
+
+    function setPrivacyState(active) {
+      isActive = active;
+      masterToggle.checked = active;
+      heroCard.classList.toggle('active', active);
+      eyeIcon.classList.toggle('active', active);
+      slash.classList.toggle('hidden', active);
+      heroStatus.textContent = active
+        ? 'ACTIVE — Screen shielded from side view'
+        : 'INACTIVE — Screen visible to all';
+      heroStatus.classList.toggle('active', active);
+      toggleLabel.textContent = active ? 'Disable Privacy Mode' : 'Enable Privacy Mode';
+      scanLine.style.display = active ? 'block' : 'none';
+      updateStripes();
+    }
+
+    function updateStripes() {
+      document.querySelectorAll('.stripe-mini').forEach(s => s.remove());
+      if (!isActive) return;
+      const count = 24;
+      const intensity = parseInt(intensitySlider.value) / 100;
+      for (let i = 0; i < count; i++) {
+        if (i % 2 === 0) {
+          const s = document.createElement('div');
+          s.className = 'stripe-mini';
+          const pct = (i / count) * 100;
+          s.style.cssText = `top:${pct}%;height:${100/count}%;opacity:${0.3+intensity*0.65}`;
+          previewMini.appendChild(s);
+        }
+      }
+    }
+
+    masterToggle.addEventListener('change', async () => {
+      const enabled = masterToggle.checked;
+      if (window.privacyAPI) {
+        await window.privacyAPI.togglePrivacy(enabled);
+      }
+      setPrivacyState(enabled);
+    });
+
+    intensitySlider.addEventListener('input', () => {
+      intensityVal.textContent = intensitySlider.value + '%';
+      if (window.privacyAPI) window.privacyAPI.setOverlayIntensity(parseInt(intensitySlider.value));
+      updateStripes();
+    });
+
+    angleSlider.addEventListener('input', () => {
+      angleVal.textContent = '±' + angleSlider.value + '°';
+      if (window.privacyAPI) window.privacyAPI.setOverlayAngle(parseInt(angleSlider.value));
+    });
+
+    if (window.privacyAPI) {
+      window.privacyAPI.onPrivacyStateChanged((enabled) => setPrivacyState(enabled));
+      window.privacyAPI.getPrivacyState().then(setPrivacyState);
+    }
+  </script>
+</body>
+</html>
